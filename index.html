@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QRcraft — Free QR Code Generator</title>
+  <meta name="description" content="Generate QR codes instantly. Free, no sign-up, no ads. Just paste your URL and download." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink:     #0d0d0d;
+      --paper:   #f7f6f2;
+      --accent:  #2563eb;
+      --accent2: #7c3aed;
+      --muted:   #6b7280;
+      --border:  #e2e0d9;
+      --white:   #ffffff;
+      --radius:  12px;
+    }
+
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── NAV ── */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 32px;
+      border-bottom: 1px solid var(--border);
+      background: var(--white);
+    }
+    .logo {
+      font-family: 'Space Mono', monospace;
+      font-weight: 700;
+      font-size: 1.1rem;
+      letter-spacing: -0.5px;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .logo span { color: var(--accent); }
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      background: #dcfce7;
+      color: #166534;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      text-align: center;
+      padding: 64px 24px 40px;
+    }
+    .hero-eyebrow {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.75rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    .hero h1 {
+      font-size: clamp(2rem, 5vw, 3.25rem);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -1.5px;
+      margin-bottom: 14px;
+    }
+    .hero h1 em {
+      font-style: normal;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero p {
+      font-size: 1.05rem;
+      color: var(--muted);
+      max-width: 420px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    /* ── CARD ── */
+    .card-wrap {
+      max-width: 780px;
+      margin: 0 auto 60px;
+      padding: 0 20px;
+      width: 100%;
+    }
+    .card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.06);
+    }
+
+    /* ── TABS ── */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--paper);
+      border-radius: 10px;
+      padding: 4px;
+      margin-bottom: 28px;
+    }
+    .tab {
+      flex: 1;
+      padding: 9px 0;
+      border: none;
+      background: transparent;
+      border-radius: 7px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all .18s;
+    }
+    .tab.active {
+      background: var(--white);
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: 0 1px 6px rgba(0,0,0,.1);
+    }
+
+    /* ── PANELS ── */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* ── INPUTS ── */
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: .5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    input[type="text"], input[type="url"], input[type="tel"],
+    input[type="email"], textarea, select {
+      width: 100%;
+      padding: 13px 16px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.95rem;
+      color: var(--ink);
+      background: var(--paper);
+      transition: border-color .18s, box-shadow .18s;
+      outline: none;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+      background: var(--white);
+    }
+    textarea { resize: vertical; min-height: 80px; }
+
+    .field { margin-bottom: 18px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    /* ── OPTIONS ── */
+    .options-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+      align-items: flex-end;
+    }
+    .opt-group { display: flex; flex-direction: column; gap: 6px; }
+    .opt-group label { margin-bottom: 0; }
+    .color-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--paper);
+    }
+    .color-wrap input[type="color"] {
+      width: 28px; height: 28px;
+      border: none; background: none; padding: 0;
+      cursor: pointer; border-radius: 4px;
+    }
+    .color-wrap span {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.8rem;
+      color: var(--muted);
+      min-width: 60px;
+    }
+    .size-select {
+      padding: 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--paper);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    /* ── GENERATE BTN ── */
+    .btn-generate {
+      width: 100%;
+      padding: 15px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: var(--white);
+      border: none;
+      border-radius: var(--radius);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: .3px;
+      cursor: pointer;
+      transition: opacity .18s, transform .1s;
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-generate:hover { opacity: .92; }
+    .btn-generate:active { transform: scale(.99); }
+
+    /* ── OUTPUT ── */
+    .output-wrap {
+      margin-top: 32px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+    .output-wrap.visible { display: flex; }
+    .qr-frame {
+      background: var(--white);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      position: relative;
+      box-shadow: 0 2px 16px rgba(0,0,0,.07);
+    }
+    #qr-canvas { display: block; }
+
+    /* corner ticks */
+    .qr-frame::before, .qr-frame::after,
+    .qr-frame .tick-bl, .qr-frame .tick-br {
+      content: '';
+      position: absolute;
+      width: 16px; height: 16px;
+      border-color: var(--accent);
+      border-style: solid;
+    }
+    .qr-frame::before  { top:8px;    left:8px;   border-width: 2px 0 0 2px; }
+    .qr-frame::after   { top:8px;    right:8px;  border-width: 2px 2px 0 0; }
+    .qr-frame .tick-bl { bottom:8px; left:8px;   border-width: 0 0 2px 2px; }
+    .qr-frame .tick-br { bottom:8px; right:8px;  border-width: 0 2px 2px 0; }
+
+    .qr-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-align: center;
+      max-width: 220px;
+      word-break: break-all;
+    }
+
+    .dl-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .btn-dl {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: var(--radius);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all .18s;
+    }
+    .btn-dl-primary {
+      background: var(--ink);
+      color: var(--white);
+      border: 2px solid var(--ink);
+    }
+    .btn-dl-primary:hover { background: #222; }
+    .btn-dl-secondary {
+      background: transparent;
+      color: var(--ink);
+      border: 2px solid var(--border);
+    }
+    .btn-dl-secondary:hover { border-color: var(--ink); }
+
+    /* ── ERROR ── */
+    .error-msg {
+      display: none;
+      color: #dc2626;
+      font-size: 0.85rem;
+      margin-top: 8px;
+      padding: 10px 14px;
+      background: #fef2f2;
+      border-radius: 8px;
+      border-left: 3px solid #dc2626;
+    }
+    .error-msg.visible { display: block; }
+
+    /* ── FEATURES ── */
+    .features {
+      background: var(--white);
+      border-top: 1px solid var(--border);
+      padding: 48px 24px;
+    }
+    .features-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 28px;
+    }
+    .feature-item {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .feature-icon {
+      width: 40px; height: 40px;
+      background: var(--paper);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+    }
+    .feature-item h3 {
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+    .feature-item p {
+      font-size: 0.84rem;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center;
+      padding: 28px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+
+    @media (max-width: 540px) {
+      nav { padding: 14px 18px; }
+      .card { padding: 22px 18px; }
+      .row { grid-template-columns: 1fr; }
+      .hero { padding: 40px 18px 28px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a class="logo" href="/">QR<span>craft</span></a>
+  <span class="badge">Free &amp; Open</span>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <p class="hero-eyebrow">No sign-up · No ads · No limits</p>
+  <h1>QR codes that<br/><em>just work</em></h1>
+  <p>Paste a URL, pick a style, download. Takes under 5 seconds.</p>
+</div>
+
+<!-- MAIN CARD -->
+<div class="card-wrap">
+  <div class="card">
+
+    <!-- TABS -->
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="url" role="tab">URL</button>
+      <button class="tab" data-tab="text" role="tab">Text</button>
+      <button class="tab" data-tab="wifi" role="tab">Wi-Fi</button>
+      <button class="tab" data-tab="vcard" role="tab">Contact</button>
+      <button class="tab" data-tab="email" role="tab">Email</button>
+    </div>
+
+    <!-- URL PANEL -->
+    <div class="panel active" id="panel-url">
+      <div class="field">
+        <label for="input-url">Website URL</label>
+        <input type="url" id="input-url" placeholder="https://example.com" />
+      </div>
+    </div>
+
+    <!-- TEXT PANEL -->
+    <div class="panel" id="panel-text">
+      <div class="field">
+        <label for="input-text">Plain text</label>
+        <textarea id="input-text" placeholder="Any text you want to encode…"></textarea>
+      </div>
+    </div>
+
+    <!-- WIFI PANEL -->
+    <div class="panel" id="panel-wifi">
+      <div class="row">
+        <div class="field">
+          <label for="wifi-ssid">Network name (SSID)</label>
+          <input type="text" id="wifi-ssid" placeholder="MyHomeWifi" />
+        </div>
+        <div class="field">
+          <label for="wifi-pass">Password</label>
+          <input type="text" id="wifi-pass" placeholder="password123" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="wifi-enc">Security</label>
+        <select id="wifi-enc" class="size-select" style="width:100%">
+          <option value="WPA">WPA/WPA2</option>
+          <option value="WEP">WEP</option>
+          <option value="nopass">None (open network)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- VCARD PANEL -->
+    <div class="panel" id="panel-vcard">
+      <div class="row">
+        <div class="field">
+          <label for="vc-fn">First name</label>
+          <input type="text" id="vc-fn" placeholder="Jane" />
+        </div>
+        <div class="field">
+          <label for="vc-ln">Last name</label>
+          <input type="text" id="vc-ln" placeholder="Smith" />
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="vc-phone">Phone</label>
+          <input type="tel" id="vc-phone" placeholder="+1 555 000 1234" />
+        </div>
+        <div class="field">
+          <label for="vc-email">Email</label>
+          <input type="email" id="vc-email" placeholder="jane@example.com" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="vc-org">Organisation</label>
+        <input type="text" id="vc-org" placeholder="Acme Corp" />
+      </div>
+      <div class="field">
+        <label for="vc-url">Website</label>
+        <input type="url" id="vc-url" placeholder="https://example.com" />
+      </div>
+    </div>
+
+    <!-- EMAIL PANEL -->
+    <div class="panel" id="panel-email">
+      <div class="field">
+        <label for="em-to">To</label>
+        <input type="email" id="em-to" placeholder="someone@example.com" />
+      </div>
+      <div class="field">
+        <label for="em-sub">Subject</label>
+        <input type="text" id="em-sub" placeholder="Hello!" />
+      </div>
+      <div class="field">
+        <label for="em-body">Body (optional)</label>
+        <textarea id="em-body" placeholder="Your message here…"></textarea>
+      </div>
+    </div>
+
+    <!-- SHARED OPTIONS -->
+    <div class="options-row">
+      <div class="opt-group">
+        <label>Foreground</label>
+        <div class="color-wrap">
+          <input type="color" id="fg-color" value="#0d0d0d" />
+          <span id="fg-hex">#0d0d0d</span>
+        </div>
+      </div>
+      <div class="opt-group">
+        <label>Background</label>
+        <div class="color-wrap">
+          <input type="color" id="bg-color" value="#ffffff" />
+          <span id="bg-hex">#ffffff</span>
+        </div>
+      </div>
+      <div class="opt-group">
+        <label>Size</label>
+        <select class="size-select" id="qr-size">
+          <option value="200">Small (200px)</option>
+          <option value="300" selected>Medium (300px)</option>
+          <option value="400">Large (400px)</option>
+          <option value="600">XL (600px)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="error-msg" id="error-msg">Please fill in the required fields above.</div>
+
+    <button class="btn-generate" id="btn-generate">
+      Generate QR Code →
+    </button>
+
+    <!-- OUTPUT -->
+    <div class="output-wrap" id="output-wrap">
+      <div class="qr-frame" id="qr-frame">
+        <div id="qr-canvas"></div>
+        <span class="tick-bl"></span>
+        <span class="tick-br"></span>
+      </div>
+      <div class="qr-label" id="qr-label"></div>
+      <div class="dl-row">
+        <button class="btn-dl btn-dl-primary" id="btn-png">
+          ⬇ Download PNG
+        </button>
+        <button class="btn-dl btn-dl-secondary" id="btn-svg">
+          ⬇ Download SVG
+        </button>
+        <button class="btn-dl btn-dl-secondary" id="btn-copy">
+          ⎘ Copy Image
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- FEATURES -->
+<div class="features">
+  <div class="features-inner">
+    <div class="feature-item">
+      <div class="feature-icon">⚡</div>
+      <h3>Instant generation</h3>
+      <p>QR codes render client-side in your browser. No server, no waiting, no uploads.</p>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon">🔒</div>
+      <h3>Stays on your device</h3>
+      <p>Your data never leaves your browser. Nothing is logged or stored anywhere.</p>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon">🎨</div>
+      <h3>Custom colours</h3>
+      <p>Pick any foreground and background colour. Works with dark-mode palettes too.</p>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon">📁</div>
+      <h3>PNG &amp; SVG export</h3>
+      <p>Download a crisp PNG for sharing or a scalable SVG for print and design work.</p>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Built with ♥ using QRCode.js · <a href="https://github.com" id="gh-link">View on GitHub</a>
+</footer>
+
+<script>
+  /* ── STATE ── */
+  let currentTab = 'url';
+  let qrInstance  = null;
+
+  /* ── TABS ── */
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      currentTab = btn.dataset.tab;
+      document.getElementById('panel-' + currentTab).classList.add('active');
+      hideOutput();
+    });
+  });
+
+  /* ── COLOR PICKERS ── */
+  const fgPicker = document.getElementById('fg-color');
+  const bgPicker = document.getElementById('bg-color');
+  fgPicker.addEventListener('input', () => {
+    document.getElementById('fg-hex').textContent = fgPicker.value;
+  });
+  bgPicker.addEventListener('input', () => {
+    document.getElementById('bg-hex').textContent = bgPicker.value;
+  });
+
+  /* ── BUILD DATA STRING ── */
+  function buildData() {
+    switch (currentTab) {
+      case 'url': {
+        const v = document.getElementById('input-url').value.trim();
+        if (!v) return null;
+        return v;
+      }
+      case 'text': {
+        const v = document.getElementById('input-text').value.trim();
+        if (!v) return null;
+        return v;
+      }
+      case 'wifi': {
+        const s = document.getElementById('wifi-ssid').value.trim();
+        if (!s) return null;
+        const p = document.getElementById('wifi-pass').value;
+        const e = document.getElementById('wifi-enc').value;
+        return `WIFI:T:${e};S:${s};P:${p};;`;
+      }
+      case 'vcard': {
+        const fn = document.getElementById('vc-fn').value.trim();
+        const ln = document.getElementById('vc-ln').value.trim();
+        if (!fn && !ln) return null;
+        const phone = document.getElementById('vc-phone').value.trim();
+        const email = document.getElementById('vc-email').value.trim();
+        const org   = document.getElementById('vc-org').value.trim();
+        const url   = document.getElementById('vc-url').value.trim();
+        let card = `BEGIN:VCARD\nVERSION:3.0\nN:${ln};${fn}\nFN:${fn} ${ln}`;
+        if (org)   card += `\nORG:${org}`;
+        if (phone) card += `\nTEL:${phone}`;
+        if (email) card += `\nEMAIL:${email}`;
+        if (url)   card += `\nURL:${url}`;
+        card += `\nEND:VCARD`;
+        return card;
+      }
+      case 'email': {
+        const to  = document.getElementById('em-to').value.trim();
+        if (!to) return null;
+        const sub  = encodeURIComponent(document.getElementById('em-sub').value.trim());
+        const body = encodeURIComponent(document.getElementById('em-body').value.trim());
+        return `mailto:${to}?subject=${sub}&body=${body}`;
+      }
+    }
+    return null;
+  }
+
+  /* ── GENERATE ── */
+  document.getElementById('btn-generate').addEventListener('click', () => {
+    const data = buildData();
+    const err  = document.getElementById('error-msg');
+
+    if (!data) {
+      err.classList.add('visible');
+      return;
+    }
+    err.classList.remove('visible');
+
+    const size = parseInt(document.getElementById('qr-size').value, 10);
+    const fg   = fgPicker.value;
+    const bg   = bgPicker.value;
+
+    const container = document.getElementById('qr-canvas');
+    container.innerHTML = '';
+
+    try {
+      qrInstance = new QRCode(container, {
+        text: data,
+        width:  size,
+        height: size,
+        colorDark:  fg,
+        colorLight: bg,
+        correctLevel: QRCode.CorrectLevel.H,
+      });
+    } catch(e) {
+      err.textContent = 'Could not generate QR code. The data may be too long.';
+      err.classList.add('visible');
+      return;
+    }
+
+    // Label
+    const labelEl = document.getElementById('qr-label');
+    let labelText = data.length > 60 ? data.slice(0, 57) + '…' : data;
+    labelEl.textContent = labelText;
+
+    showOutput();
+  });
+
+  function showOutput() {
+    document.getElementById('output-wrap').classList.add('visible');
+    document.getElementById('output-wrap').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  function hideOutput() {
+    document.getElementById('output-wrap').classList.remove('visible');
+  }
+
+  /* ── GET CANVAS ── */
+  function getCanvas() {
+    return document.querySelector('#qr-canvas canvas');
+  }
+
+  /* ── DOWNLOAD PNG ── */
+  document.getElementById('btn-png').addEventListener('click', () => {
+    const canvas = getCanvas();
+    if (!canvas) return;
+    const link = document.createElement('a');
+    link.download = 'qrcraft-code.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  });
+
+  /* ── DOWNLOAD SVG ── */
+  document.getElementById('btn-svg').addEventListener('click', () => {
+    const canvas = getCanvas();
+    if (!canvas) return;
+    const size = canvas.width;
+    const imageData = canvas.getContext('2d').getImageData(0, 0, size, size);
+    const { data } = imageData;
+    const cellSize = 1;
+
+    // Build minimal SVG from pixel data
+    const fg = fgPicker.value;
+    const bg = bgPicker.value;
+    let rects = '';
+
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const i = (y * size + x) * 4;
+        const r = data[i], g = data[i+1], b = data[i+2];
+        // Simple dark pixel check
+        if (r < 128 && g < 128 && b < 128) {
+          rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${fg}"/>`;
+        }
+      }
+    }
+
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">
+<rect width="${size}" height="${size}" fill="${bg}"/>
+${rects}
+</svg>`;
+
+    const blob = new Blob([svg], { type: 'image/svg+xml' });
+    const link = document.createElement('a');
+    link.download = 'qrcraft-code.svg';
+    link.href = URL.createObjectURL(blob);
+    link.click();
+    URL.revokeObjectURL(link.href);
+  });
+
+  /* ── COPY IMAGE ── */
+  document.getElementById('btn-copy').addEventListener('click', async () => {
+    const canvas = getCanvas();
+    if (!canvas) return;
+    try {
+      canvas.toBlob(async (blob) => {
+        await navigator.clipboard.write([
+          new ClipboardItem({ 'image/png': blob })
+        ]);
+        const btn = document.getElementById('btn-copy');
+        btn.textContent = '✓ Copied!';
+        setTimeout(() => { btn.textContent = '⎘ Copy Image'; }, 2000);
+      });
+    } catch (e) {
+      alert('Copy not supported in this browser. Use Download PNG instead.');
+    }
+  });
+</script>
+</body>
+</html>
